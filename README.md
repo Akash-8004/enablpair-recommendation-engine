@@ -16,6 +16,28 @@ This implementation is optimized for the assignment constraints (roughly **1k–
 
 ## Architecture Overview
 
+### Architecture diagram
+
+```mermaid
+flowchart TD
+  A[Client<br/>Swagger UI / REST client] -->|POST /recommendations| B[FastAPI service]
+  B -->|startup| C[State builder<br/>build_state()]
+  C --> D[Load coach data<br/>data/coaches.csv → pandas]
+  C --> E[EmbeddingIndex]
+  E -->|load or build| F[(data/coach_embeddings.npy)]
+  E --> G[Sentence-Transformers model<br/>all-MiniLM-L6-v2]
+
+  B --> H[Recommendation pipeline<br/>recommend_top_k()]
+  H --> I[Hard filter<br/>language]
+  H --> J[Rule scoring<br/>industry/style/experience/role]
+  H --> K[Semantic similarity<br/>E @ q]
+  H --> L[Score fusion<br/>0.65 rules + 0.35 embeddings]
+  H --> M[Explanation builder]
+  H --> N[Top 5 response]
+```
+
+![Architecture diagram](docs/screenshots/architecture-diagram.jpg)
+
 ### High-level flow
 
 1. **API receives coachee profile** (`POST /recommendations`) and validates it with Pydantic
@@ -78,6 +100,21 @@ Explanations come from:
 - **Simple, explainable rule scoring**:
   - fixed weights for readability and predictability in review setting
 
+### Key trade-offs (why this approach)
+
+- **Hybrid (rules + embeddings)**:
+  - **Pros**: rules capture structured constraints and give clear reasons; embeddings handle fuzzy goal/profile matching.
+  - **Trade-off**: slightly more complexity than pure rules, and less direct control than rules-only.
+- **Brute-force similarity for 1k–10k**:
+  - **Pros**: simplest and fast enough at this scale (normalized matrix-vector dot product).
+  - **Trade-off**: for much larger coach counts, an ANN/vector index is needed.
+- **Fixed weights vs learned weights**:
+  - **Pros**: deterministic and easy to explain in an internship review.
+  - **Trade-off**: not automatically optimized without feedback data.
+- **CSV/in-memory vs database**:
+  - **Pros**: zero infrastructure, easy to run locally.
+  - **Trade-off**: not ideal for frequent updates, complex filtering, and high concurrency.
+
 ---
 
 ## Scalability Considerations
@@ -95,6 +132,26 @@ Explanations come from:
 - **More filters**: timezone, availability, price, session format, niche tags
 - **Learned weighting**: train weights from feedback (accept/reject, ratings, outcomes)
 - **Quality measurement**: offline evaluation set + metrics (NDCG@K, MRR, coverage)
+
+### Suggestions to scale for 100,000 users
+
+At 100k users, the primary constraints become **concurrency**, **data freshness**, and **low-latency retrieval** under load. A practical scale-up plan:
+
+- **Store coach profiles in a database** (e.g., Postgres) for reliable updates and indexed filtering.
+- **Use a vector index for retrieval**:
+  - ANN index (FAISS/ScaNN) or a managed vector DB to retrieve Top N candidates quickly.
+  - Keep embeddings updated via an async pipeline.
+- **Split into retrieval + reranking**:
+  - Stage 1: filters + vector search → Top 100–500 candidates.
+  - Stage 2: rerank with rules (and optionally an LLM reranker) → Top 5.
+- **Background jobs for embeddings**:
+  - On coach profile updates, enqueue an embedding job (queue + worker) and update the vector index.
+- **Caching**:
+  - Cache common queries / segment-level results; optionally cache coachee embeddings.
+  - Use Redis for hot results if the product allows it.
+- **Horizontal scaling + reliability**:
+  - Run multiple API replicas behind a load balancer.
+  - Add rate limiting, timeouts, observability (p95 latency, error rate), and tracing.
 
 ---
 
