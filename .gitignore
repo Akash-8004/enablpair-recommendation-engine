@@ -1,0 +1,25 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/
+
+# OS/filesystem
+Thumbs.db
+Desktop.ini
+
+# Python packaging
+*.pyc
+*.pyo
+*.pyd
+
+# Local data artifacts (generated)
+data/coach_embeddings*.npy
+data/coaches_synth_*.csv
+
+# If you later add env files
+.env
+.env.*
