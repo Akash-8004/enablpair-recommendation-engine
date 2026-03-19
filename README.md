@@ -20,25 +20,6 @@ This implementation is optimized for the assignment constraints (roughly **1k–
 
 ![Architecture diagram](docs/screenshots/architecture-diagram.jpg)
 
-```mermaid
-flowchart TD
-  A[Client (Swagger UI / REST client)] -->|POST /recommendations| B[FastAPI service]
-  B -->|startup| C[State builder (build_state)]
-  C --> D[Load coach data (data/coaches.csv -> pandas)]
-  C --> E[EmbeddingIndex]
-  E -->|load or build| F[(data/coach_embeddings.npy)]
-  E --> G[Sentence-Transformers model (all-MiniLM-L6-v2)]
-
-  B --> H[Recommendation pipeline (recommend_top_k)]
-  H --> I[Hard filter (language)]
-  H --> J[Rule scoring (industry/style/experience/role)]
-  H --> K[Semantic similarity (E dot q)]
-  H --> L[Score fusion (0.65 rules + 0.35 embeddings)]
-  H --> M[Explanation builder]
-  H --> N[Top 5 response]
-```
-
-
 ### High-level flow
 
 1. **API receives coachee profile** (`POST /recommendations`) and validates it with Pydantic
