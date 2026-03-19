@@ -18,25 +18,26 @@ This implementation is optimized for the assignment constraints (roughly **1k–
 
 ### Architecture diagram
 
+![Architecture diagram](docs/screenshots/architecture-diagram.jpg)
+
 ```mermaid
 flowchart TD
-  A[Client<br/>Swagger UI / REST client] -->|POST /recommendations| B[FastAPI service]
-  B -->|startup| C[State builder<br/>build_state()]
-  C --> D[Load coach data<br/>data/coaches.csv → pandas]
+  A[Client (Swagger UI / REST client)] -->|POST /recommendations| B[FastAPI service]
+  B -->|startup| C[State builder (build_state)]
+  C --> D[Load coach data (data/coaches.csv -> pandas)]
   C --> E[EmbeddingIndex]
   E -->|load or build| F[(data/coach_embeddings.npy)]
-  E --> G[Sentence-Transformers model<br/>all-MiniLM-L6-v2]
+  E --> G[Sentence-Transformers model (all-MiniLM-L6-v2)]
 
-  B --> H[Recommendation pipeline<br/>recommend_top_k()]
-  H --> I[Hard filter<br/>language]
-  H --> J[Rule scoring<br/>industry/style/experience/role]
-  H --> K[Semantic similarity<br/>E @ q]
-  H --> L[Score fusion<br/>0.65 rules + 0.35 embeddings]
+  B --> H[Recommendation pipeline (recommend_top_k)]
+  H --> I[Hard filter (language)]
+  H --> J[Rule scoring (industry/style/experience/role)]
+  H --> K[Semantic similarity (E dot q)]
+  H --> L[Score fusion (0.65 rules + 0.35 embeddings)]
   H --> M[Explanation builder]
   H --> N[Top 5 response]
 ```
 
-![Architecture diagram](docs/screenshots/architecture-diagram.jpg)
 
 ### High-level flow
 
@@ -161,7 +162,7 @@ At 100k users, the primary constraints become **concurrency**, **data freshness*
 
 ```bash
 git clone https://github.com/Akash-8004/enablpair-recommendation-engine.git
-cd enablpair-recommendation-engine
+cd EnablPair
 python -m venv .venv
 ```
 
