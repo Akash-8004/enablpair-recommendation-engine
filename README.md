@@ -104,7 +104,7 @@ Explanations come from:
 
 ```bash
 git clone https://github.com/Akash-8004/enablpair-recommendation-engine.git
-cd EnablPair
+cd enablpair-recommendation-engine
 python -m venv .venv
 ```
 
